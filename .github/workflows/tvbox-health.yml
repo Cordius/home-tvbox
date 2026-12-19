@@ -1,0 +1,44 @@
+name: TVBox 线路检测
+
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - live.txt
+      - config.json
+      - check-tvbox.mjs
+      - .github/workflows/tvbox-health.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tvbox-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: 直播与点播检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PAGES_CONFIG_URL: https://cordius.github.io/home-tvbox/config.json
+      VOD_UPSTREAM_URL: https://www.xn--sss604efuw.cc/tv
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - name: 检查主备线路与点播上游
+        run: node check-tvbox.mjs
+      - name: 保存检测报告
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tvbox-health-report
+          path: tvbox-health-report.md
+          retention-days: 14
